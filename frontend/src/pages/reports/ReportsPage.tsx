@@ -57,7 +57,7 @@ export function ReportsPage() {
             query={holders}
             empty="Активных устройств нет"
             render={(items) => (
-              <Table striped highlightOnHover withTableBorder>
+              <Table miw={620} striped highlightOnHover withTableBorder>
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th>Инв. №</Table.Th>
@@ -104,7 +104,7 @@ export function ReportsPage() {
             query={overdue}
             empty="Просрочек нет"
             render={(items) => (
-              <Table striped highlightOnHover withTableBorder>
+              <Table miw={840} striped highlightOnHover withTableBorder>
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th>Инв. №</Table.Th>
@@ -174,7 +174,12 @@ function QueryFrame<T>({
   }
   return (
     <Paper withBorder radius="md">
-      <ScrollArea>
+      <ScrollArea
+        type="auto"
+        offsetScrollbars
+        scrollbarSize={8}
+        className="responsive-table-scroll"
+      >
         {render(query.data.items)}
       </ScrollArea>
     </Paper>
@@ -198,7 +203,7 @@ function ExportPanel() {
     <Paper withBorder radius="md" p="md">
       <Stack gap="sm">
         <Group justify="space-between" align="flex-end" wrap="wrap">
-          <Group align="flex-end" gap="sm">
+          <Group align="flex-end" gap="sm" className="report-export-fields">
             <TextInput
               type="date"
               label="Период с"

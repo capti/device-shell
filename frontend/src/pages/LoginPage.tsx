@@ -50,7 +50,7 @@ export default function LoginPage() {
 
   return (
     <Center mih="100vh">
-      <Paper w={360} p="xl" radius="md" withBorder>
+      <Paper w={360} p="xl" radius="md" withBorder className="login-card">
         <Stack>
           <Title order={2} ta="center">
             Вход

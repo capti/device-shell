@@ -10,6 +10,9 @@ import '@mantine/notifications/styles.css'
 
 import App from './App'
 import { setUnauthorizedHandler } from './api/client'
+import { theme } from './theme'
+
+import './theme.css'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -28,7 +31,7 @@ setUnauthorizedHandler(() => {
 })
 
 createRoot(document.getElementById('root')!).render(
-  <MantineProvider defaultColorScheme="dark">
+  <MantineProvider theme={theme} defaultColorScheme="dark">
     <Notifications />
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>

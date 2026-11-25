@@ -14,6 +14,7 @@ import {
   Loader,
   Pagination,
   Paper,
+  ScrollArea,
   Select,
   Stack,
   Table,
@@ -114,15 +115,20 @@ export function DevicesListPage() {
         </Button>
       </Group>
 
-      <Group align="flex-end" justify="space-between">
+      <Group
+        align="flex-end"
+        justify="space-between"
+        className="device-list-filters"
+      >
         <TextInput
+          className="device-list-search"
           label="Поиск"
           placeholder="Инв. №, IMEI, serial, модель, ФИО"
           w={{ base: '100%', sm: 360 }}
           value={search}
           onChange={(event) => setSearch(event.currentTarget.value)}
         />
-        <Group gap="xs">
+        <Group gap="xs" className="device-list-filter-chips">
           <Chip
             checked={params.get('mine') === 'true'}
             onChange={(checked) => update({ mine: checked ? 'true' : null })}
@@ -177,48 +183,58 @@ export function DevicesListPage() {
         </Center>
       ) : (
         <>
-          <Paper withBorder radius="md">
-            <Table highlightOnHover>
-              <Table.Thead>
-                <Table.Tr>
-                  {SORTS.map((sort) => (
-                    <Table.Th key={sort.asc}>
-                      <UnstyledButton onClick={() => toggleSort(sort)}>
-                        {sort.label}
-                        {currentSortLabel(params.get('sort'), sort)}
-                      </UnstyledButton>
-                    </Table.Th>
-                  ))}
-                  <Table.Th>Владелец</Table.Th>
-                  <Table.Th>На руках у</Table.Th>
-                  <Table.Th>Возврат до</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {data.items.map((device) => {
-                  const state = deviceState(device)
-                  return (
-                    <Table.Tr key={device.id}>
-                      <Table.Td>
-                        <Link to={`/devices/${device.id}`}>{device.inventory_no}</Link>
-                      </Table.Td>
-                      <Table.Td>
-                        {device.brand} {device.model}
-                      </Table.Td>
-                      <Table.Td>
-                        <Badge color={state.color}>{state.label}</Badge>
-                      </Table.Td>
-                      <Table.Td>{device.owner.full_name}</Table.Td>
-                      <Table.Td>{device.holder.full_name}</Table.Td>
-                      <Table.Td>{formatDate(device.expected_return_at)}</Table.Td>
-                    </Table.Tr>
-                  )
-                })}
-              </Table.Tbody>
-            </Table>
+          <Paper
+            withBorder
+            className="device-list-table-paper"
+          >
+            <ScrollArea
+              type="auto"
+              offsetScrollbars
+              scrollbarSize={8}
+              className="device-list-table-scroll"
+            >
+              <Table miw={760} highlightOnHover>
+                <Table.Thead>
+                  <Table.Tr>
+                    {SORTS.map((sort) => (
+                      <Table.Th key={sort.asc}>
+                        <UnstyledButton onClick={() => toggleSort(sort)}>
+                          {sort.label}
+                          {currentSortLabel(params.get('sort'), sort)}
+                        </UnstyledButton>
+                      </Table.Th>
+                    ))}
+                    <Table.Th>Владелец</Table.Th>
+                    <Table.Th>На руках у</Table.Th>
+                    <Table.Th>Возврат до</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {data.items.map((device) => {
+                    const state = deviceState(device)
+                    return (
+                      <Table.Tr key={device.id}>
+                        <Table.Td>
+                          <Link to={`/devices/${device.id}`}>{device.inventory_no}</Link>
+                        </Table.Td>
+                        <Table.Td>
+                          {device.brand} {device.model}
+                        </Table.Td>
+                        <Table.Td>
+                          <Badge color={state.color}>{state.label}</Badge>
+                        </Table.Td>
+                        <Table.Td>{device.owner.full_name}</Table.Td>
+                        <Table.Td>{device.holder.full_name}</Table.Td>
+                        <Table.Td>{formatDate(device.expected_return_at)}</Table.Td>
+                      </Table.Tr>
+                    )
+                  })}
+                </Table.Tbody>
+              </Table>
+            </ScrollArea>
           </Paper>
 
-          <Group justify="space-between">
+          <Group justify="space-between" className="device-list-pagination">
             <Text size="sm" c="dimmed">
               Всего: {data.total}
             </Text>

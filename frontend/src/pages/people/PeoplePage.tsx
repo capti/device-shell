@@ -11,6 +11,8 @@ import {
   Group,
   Loader,
   Modal,
+  Paper,
+  ScrollArea,
   Select,
   Stack,
   Switch,
@@ -114,11 +116,16 @@ export function PeoplePage() {
         {isAdmin && <Button onClick={() => setCreating(true)}>Добавить сотрудника</Button>}
       </Group>
 
-      <Group align="flex-end" justify="space-between">
+      <Group
+        align="flex-end"
+        justify="space-between"
+        className="people-filters"
+      >
         <TextInput
+          className="people-search"
           label="Поиск"
           placeholder="ФИО, логин, команда, email"
-          w={320}
+          w={{ base: '100%', sm: 320 }}
           value={search}
           onChange={(event) => setSearch(event.currentTarget.value)}
         />
@@ -152,98 +159,107 @@ export function PeoplePage() {
       )}
 
       {users.length > 0 && (
-        <Table striped highlightOnHover withTableBorder>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Сотрудник</Table.Th>
-              <Table.Th>Команда</Table.Th>
-              <Table.Th>Контакты</Table.Th>
-              <Table.Th>Роль</Table.Th>
-              <Table.Th>Владеет</Table.Th>
-              <Table.Th>На руках</Table.Th>
-              <Table.Th>Последний вход</Table.Th>
-              <Table.Th>Статус</Table.Th>
-              {isAdmin && <Table.Th>Действия</Table.Th>}
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {users.map((user) => (
-              <Table.Tr key={user.id}>
-                <Table.Td>
-                  <Stack gap={0}>
-                    <Text size="sm" fw={500}>
-                      {user.full_name}
-                    </Text>
-                    <Text size="xs" c="dimmed">
-                      {user.username}
-                    </Text>
-                  </Stack>
-                </Table.Td>
-                <Table.Td>{user.team ?? '—'}</Table.Td>
-                <Table.Td>
-                  <Stack gap={0}>
-                    <Text size="sm">{user.email ?? '—'}</Text>
-                    {user.telegram && (
-                      <Text size="xs" c="dimmed">
-                        {user.telegram}
-                      </Text>
+        <Paper withBorder className="people-table-paper">
+          <ScrollArea
+            type="auto"
+            offsetScrollbars
+            scrollbarSize={8}
+            className="responsive-table-scroll"
+          >
+            <Table miw={1080} striped highlightOnHover withTableBorder>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Сотрудник</Table.Th>
+                  <Table.Th>Команда</Table.Th>
+                  <Table.Th>Контакты</Table.Th>
+                  <Table.Th>Роль</Table.Th>
+                  <Table.Th>Владеет</Table.Th>
+                  <Table.Th>На руках</Table.Th>
+                  <Table.Th>Последний вход</Table.Th>
+                  <Table.Th>Статус</Table.Th>
+                  {isAdmin && <Table.Th>Действия</Table.Th>}
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {users.map((user) => (
+                  <Table.Tr key={user.id}>
+                    <Table.Td>
+                      <Stack gap={0}>
+                        <Text size="sm" fw={500}>
+                          {user.full_name}
+                        </Text>
+                        <Text size="xs" c="dimmed">
+                          {user.username}
+                        </Text>
+                      </Stack>
+                    </Table.Td>
+                    <Table.Td>{user.team ?? '—'}</Table.Td>
+                    <Table.Td>
+                      <Stack gap={0}>
+                        <Text size="sm">{user.email ?? '—'}</Text>
+                        {user.telegram && (
+                          <Text size="xs" c="dimmed">
+                            {user.telegram}
+                          </Text>
+                        )}
+                      </Stack>
+                    </Table.Td>
+                    <Table.Td>
+                      <Badge variant="light" color={user.role === 'admin' ? 'grape' : 'blue'}>
+                        {roleLabel(user.role)}
+                      </Badge>
+                    </Table.Td>
+                    <Table.Td>{user.devices_owned}</Table.Td>
+                    <Table.Td>{user.devices_held}</Table.Td>
+                    <Table.Td>{user.last_login_at ? formatDate(user.last_login_at) : '—'}</Table.Td>
+                    <Table.Td>
+                      <Badge color={user.is_active ? 'teal' : 'gray'}>
+                        {user.is_active ? 'Активен' : 'Деактивирован'}
+                      </Badge>
+                    </Table.Td>
+                    {isAdmin && (
+                      <Table.Td>
+                        <Group gap="xs" wrap="nowrap">
+                          <Button
+                            size="compact-xs"
+                            variant="default"
+                            onClick={() => setEditing(user)}
+                          >
+                            Изменить
+                          </Button>
+                          <Button
+                            size="compact-xs"
+                            variant="default"
+                            onClick={() => setPasswordFor(user)}
+                          >
+                            Пароль
+                          </Button>
+                          {user.is_active ? (
+                            <Button
+                              size="compact-xs"
+                              variant="light"
+                              color="red"
+                              onClick={() => {
+                                setDeactivateError(null)
+                                setDeactivating(user)
+                              }}
+                            >
+                              Деактивировать
+                            </Button>
+                          ) : (
+                            <Button size="compact-xs" onClick={() => restore(user)}>
+                              Восстановить
+                            </Button>
+                          )}
+                        </Group>
+                      </Table.Td>
                     )}
-                  </Stack>
-                </Table.Td>
-                <Table.Td>
-                  <Badge variant="light" color={user.role === 'admin' ? 'grape' : 'blue'}>
-                    {roleLabel(user.role)}
-                  </Badge>
-                </Table.Td>
-                <Table.Td>{user.devices_owned}</Table.Td>
-                <Table.Td>{user.devices_held}</Table.Td>
-                <Table.Td>{user.last_login_at ? formatDate(user.last_login_at) : '—'}</Table.Td>
-                <Table.Td>
-                  <Badge color={user.is_active ? 'teal' : 'gray'}>
-                    {user.is_active ? 'Активен' : 'Деактивирован'}
-                  </Badge>
-                </Table.Td>
-                {isAdmin && (
-                  <Table.Td>
-                    <Group gap="xs" wrap="nowrap">
-                      <Button
-                        size="compact-xs"
-                        variant="default"
-                        onClick={() => setEditing(user)}
-                      >
-                        Изменить
-                      </Button>
-                      <Button
-                        size="compact-xs"
-                        variant="default"
-                        onClick={() => setPasswordFor(user)}
-                      >
-                        Пароль
-                      </Button>
-                      {user.is_active ? (
-                        <Button
-                          size="compact-xs"
-                          variant="light"
-                          color="red"
-                          onClick={() => {
-                            setDeactivateError(null)
-                            setDeactivating(user)
-                          }}
-                        >
-                          Деактивировать
-                        </Button>
-                      ) : (
-                        <Button size="compact-xs" onClick={() => restore(user)}>
-                          Восстановить
-                        </Button>
-                      )}
-                    </Group>
-                  </Table.Td>
-                )}
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </ScrollArea>
+        </Paper>
       )}
 
       {(creating || editing !== null) && (
