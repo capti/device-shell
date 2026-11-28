@@ -29,6 +29,7 @@ def _find_repo_root() -> Path:
 
 ROOT = _find_repo_root()
 MANIFESTS = ROOT / ".tmp" / "orch"
+ISSUE_MANIFESTS = ROOT / ".tmp" / "issues"
 CHANGES = ROOT / "openspec" / "changes"
 
 
@@ -70,6 +71,75 @@ def _read_tasks(change_id: str) -> tuple[manifest.TaskSpec, ...]:
     return manifest.parse_tasks(tasks_file.read_text(encoding="utf-8"))
 
 
+def _fetch_issue_tree(repo: str, main_number: int) -> set[str]:
+    """Закрытые sub-issue из GitHub: номера задач берутся из маркеров тел."""
+    from issue_workflow import core as issue_core
+    from issue_workflow import github as issue_github
+
+    tree = issue_github.get_issue_tree(repo, main_number)
+    closed: set[str] = set()
+    for sub in tree.subs:
+        if sub.state != "CLOSED":
+            continue
+        try:
+            task_id = issue_core.parse_markers(sub.body).task_id
+        except issue_core.MarkerError:
+            continue
+        if task_id:
+            closed.add(task_id)
+    return closed
+
+
+def _issue_context(change_id: str) -> tuple[set[str], str | None]:
+    """Закрытые sub-issue и ветка из трекинга issue-workflow.
+
+    Трекинга может не быть, а GitHub — быть недоступным: тогда работа
+    продолжается офлайн, без пометок о закрытии. Закрытый sub-issue —
+    единственный способ узнать, что задача уже выполнена вне оркестратора.
+    """
+    path = ISSUE_MANIFESTS / f"{change_id}.json"
+    if not path.exists():
+        return set(), None
+    data = json.loads(path.read_text(encoding="utf-8"))
+    branch = data.get("branch") or None
+    repo = data.get("repo")
+    main_number = (data.get("main_issue") or {}).get("number")
+    if not repo or not main_number:
+        return set(), branch
+    try:
+        return _fetch_issue_tree(repo, main_number), branch
+    except Exception as exc:  # noqa: BLE001 - офлайн-режим важнее диагностики
+        print(
+            f"Предупреждение: sub-issue не прочитаны ({exc}); продолжаю без них",
+            file=sys.stderr,
+        )
+        return set(), branch
+
+
+def _reflect_to_issue(change_id: str, task_id: str) -> None:
+    """Отметить критерии sub-issue после verified (шаг 7 протокола).
+
+    Отсутствие трекинга — не ошибка; сбой отметки печатается как
+    предупреждение: состояние verified уже сохранено, повтор возможен
+    вручную через issue_workflow check.
+    """
+    if not (ISSUE_MANIFESTS / f"{change_id}.json").exists():
+        return
+    try:
+        from issue_workflow import cli as issue_cli
+
+        code = issue_cli.cmd_check(
+            argparse.Namespace(change_id=change_id, task=task_id, main=False)
+        )
+        if code:
+            print(
+                f"Предупреждение: критерии sub-issue не отмечены (код {code})",
+                file=sys.stderr,
+            )
+    except (SystemExit, Exception) as exc:  # noqa: BLE001 - tracking не валит гейт
+        print(f"Предупреждение: критерии sub-issue не отмечены: {exc}", file=sys.stderr)
+
+
 def _require_task(entries: dict[str, manifest.TaskEntry], task_id: str) -> manifest.TaskEntry:
     entry = entries.get(task_id)
     if entry is None:
@@ -96,11 +166,14 @@ def cmd_init(args: argparse.Namespace) -> int:
     if path.exists():
         previous = json.loads(path.read_text(encoding="utf-8"))
         existing = _entries(previous)
-    entries, dropped = manifest.build_entries(specs, existing)
+    issue_closed, issue_branch = _issue_context(args.change_id)
+    entries, dropped = manifest.build_entries(specs, existing, issue_closed=issue_closed)
     data: dict[str, Any] = {
         "version": manifest.MANIFEST_VERSION,
         "change_id": args.change_id,
-        "branch": (previous or {}).get("branch") or f"change/{args.change_id}",
+        "branch": issue_branch
+        or (previous or {}).get("branch")
+        or f"change/{args.change_id}",
         "tasks": {},
     }
     _write_entries(data, entries)
@@ -112,6 +185,8 @@ def cmd_init(args: argparse.Namespace) -> int:
     summary = ", ".join(f"{state}={count}" for state, count in sorted(counts.items()))
     print(f"Манифест: {path}")
     print(f"Задач: {len(entries)} ({summary})")
+    if issue_closed:
+        print(f"Закрыто в issue (без повторной отправки): {', '.join(sorted(issue_closed))}")
     if dropped:
         print(f"Убраны, исчезнувшие из tasks.md: {', '.join(dropped)}")
     ready = sum(1 for entry in entries.values() if manifest.can_dispatch(entry))
@@ -169,6 +244,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
         _save(args.change_id, data)
         checks = ", ".join(command.name for command in gates.commands_for(layer, ROOT))
         print(f"VERIFIED {args.task} (слой {layer}: {checks})")
+        _reflect_to_issue(args.change_id, args.task)
         return 0
     error = f"{layer}/{result.failed}: {result.output[-_ERROR_TAIL:]}"
     entries[args.task] = manifest.fail(entry, error)
@@ -184,24 +260,29 @@ def cmd_mark(args: argparse.Namespace) -> int:
     entries = _entries(data)
     entry = _require_task(entries, args.task)
     state = args.state
-    if state == manifest.VERIFIED:
-        raise SystemExit("verified ставит только verify — после зелёного гейта")
-    if state == manifest.DISPATCHED:
-        if not args.delegate_id:
-            raise SystemExit("для dispatched нужен --delegate-id")
-        updated = manifest.dispatch(entry, args.delegate_id, worktree=args.worktree)
-    elif state == manifest.RUNNING:
-        updated = manifest.mark_running(entry)
-    elif state == manifest.FAILED:
-        if not args.error:
-            raise SystemExit("для failed нужен --error")
-        updated = manifest.fail(entry, args.error)
-    elif state == manifest.CANCELLED:
-        updated = manifest.cancel(entry, reason=args.reason or "")
-    elif state == manifest.PENDING:
-        updated = manifest.retry(entry)
-    else:
-        raise SystemExit(f"неизвестное состояние: {state}")
+    try:
+        if state == manifest.VERIFIED:
+            raise SystemExit("verified ставит только verify — после зелёного гейта")
+        if state == manifest.DISPATCHED:
+            if not args.delegate_id:
+                raise SystemExit("для dispatched нужен --delegate-id")
+            updated = manifest.dispatch(entry, args.delegate_id, worktree=args.worktree)
+        elif state == manifest.RUNNING:
+            updated = manifest.mark_running(entry)
+        elif state == manifest.FAILED:
+            if not args.error:
+                raise SystemExit("для failed нужен --error")
+            updated = manifest.fail(entry, args.error)
+        elif state == manifest.CANCELLED:
+            updated = manifest.cancel(entry, reason=args.reason or "")
+        elif state == manifest.PENDING:
+            updated = manifest.retry(entry)
+        else:
+            raise SystemExit(f"неизвестное состояние: {state}")
+    except manifest.TransitionError as exc:
+        # Недопустимый переход (в том числе запрет отправки закрытой в issue
+        # задачи) — сообщение для оркестратора, а не traceback.
+        raise SystemExit(str(exc)) from None
     entries[args.task] = updated
     _write_entries(data, entries)
     _save(args.change_id, data)

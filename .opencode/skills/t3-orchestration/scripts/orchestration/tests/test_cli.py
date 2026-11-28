@@ -1,6 +1,8 @@
 """Тесты CLI: init, status, verify, mark на временной рабочей копии."""
 
 import json
+import sys
+import types
 
 import pytest
 
@@ -29,6 +31,7 @@ def workspace(tmp_path, monkeypatch):
     monkeypatch.setattr(cli, "ROOT", tmp_path)
     monkeypatch.setattr(cli, "CHANGES", tmp_path / "changes")
     monkeypatch.setattr(cli, "MANIFESTS", tmp_path / "orch")
+    monkeypatch.setattr(cli, "ISSUE_MANIFESTS", tmp_path / "issues")
     return change_id
 
 
@@ -245,3 +248,142 @@ def test_mark_failed_requires_error(workspace):
     )
     with pytest.raises(SystemExit, match="error"):
         cli.main(["mark", "--change-id", change_id, "--task", "1.1", "--state", "failed"])
+
+
+# --- интеграция с issue-workflow --------------------------------------------
+
+
+@pytest.fixture()
+def issue_tracking(workspace, monkeypatch):
+    """Манифест issue-workflow в tmp: репозиторий, ветка, главный issue."""
+    change_id = workspace
+    cli.ISSUE_MANIFESTS.mkdir(parents=True, exist_ok=True)
+    (cli.ISSUE_MANIFESTS / f"{change_id}.json").write_text(
+        json.dumps(
+            {
+                "repo": "owner/repo",
+                "branch": "change/from-issue",
+                "main_issue": {"number": 7},
+            }
+        ),
+        encoding="utf-8",
+    )
+    return change_id
+
+
+def test_init_marks_closed_sub_issue_and_blocks_dispatch(workspace, issue_tracking,
+                                                          monkeypatch):
+    change_id = issue_tracking
+    monkeypatch.setattr(cli, "_fetch_issue_tree", lambda repo, number: {"1.1"})
+    cli.main(["init", "--change-id", change_id])
+    data = _load(change_id)
+    tasks = data["tasks"]
+    assert tasks["1.1"]["issue_closed"] is True
+    assert tasks["1.1"]["state"] == "pending"
+    assert data["branch"] == "change/from-issue"
+    # Повторная отправка закрытой в issue задачи запрещена.
+    with pytest.raises(SystemExit, match="issue"):
+        cli.main(
+            ["mark", "--change-id", change_id, "--task", "1.1", "--state", "dispatched",
+             "--delegate-id", "task-7"]
+        )
+
+
+def test_init_resets_dispatched_state_when_issue_closed(workspace, issue_tracking,
+                                                        monkeypatch):
+    change_id = issue_tracking
+    cli.main(["init", "--change-id", change_id])
+    cli.main(
+        ["mark", "--change-id", change_id, "--task", "1.1", "--state", "dispatched",
+         "--delegate-id", "task-7"]
+    )
+    monkeypatch.setattr(cli, "_fetch_issue_tree", lambda repo, number: {"1.1"})
+    cli.main(["init", "--change-id", change_id])
+    tasks = _load(change_id)["tasks"]
+    assert tasks["1.1"]["state"] == "pending"
+    assert tasks["1.1"]["delegate_task_id"] is None
+    assert tasks["1.2"]["state"] == "pending"
+
+
+def test_init_offline_when_github_unreachable(workspace, issue_tracking, monkeypatch,
+                                              capsys):
+    change_id = issue_tracking
+
+    def boom(repo, number):
+        raise RuntimeError("gh недоступен")
+
+    monkeypatch.setattr(cli, "_fetch_issue_tree", boom)
+    assert cli.main(["init", "--change-id", change_id]) == 0
+    err = capsys.readouterr().err
+    assert "продолжаю без них" in err
+    assert _load(change_id)["tasks"]["1.1"]["issue_closed"] is False
+
+
+def test_init_without_issue_tracking_is_silent(workspace, monkeypatch, capsys):
+    change_id = workspace
+
+    def boom(repo, number):
+        raise AssertionError("GitHub не должен вызываться без манифеста issue")
+
+    monkeypatch.setattr(cli, "_fetch_issue_tree", boom)
+    assert cli.main(["init", "--change-id", change_id]) == 0
+    assert capsys.readouterr().err == ""
+
+
+def test_verify_reflects_to_sub_issue(workspace, ok_gate, issue_tracking, monkeypatch):
+    change_id = issue_tracking
+    called = {}
+    fake_cli = types.SimpleNamespace(
+        cmd_check=lambda ns: called.update(change_id=ns.change_id, task=ns.task) or 0
+    )
+    fake_pkg = types.ModuleType("issue_workflow")
+    fake_pkg.cli = fake_cli
+    monkeypatch.setitem(sys.modules, "issue_workflow", fake_pkg)
+    monkeypatch.setitem(sys.modules, "issue_workflow.cli", fake_cli)
+    cli.main(["init", "--change-id", change_id])
+    cli.main(
+        ["mark", "--change-id", change_id, "--task", "1.1", "--state", "dispatched",
+         "--delegate-id", "task-7"]
+    )
+    assert cli.main(["verify", "--change-id", change_id, "--task", "1.1"]) == 0
+    assert called == {"change_id": change_id, "task": "1.1"}
+
+
+def test_verify_without_tracking_skips_issue_reflect(workspace, ok_gate, monkeypatch):
+    change_id = workspace
+
+    def boom(*args, **kwargs):
+        raise AssertionError("issue_workflow не должен вызываться без трекинга")
+
+    fake_cli = types.SimpleNamespace(cmd_check=boom)
+    fake_pkg = types.ModuleType("issue_workflow")
+    fake_pkg.cli = fake_cli
+    monkeypatch.setitem(sys.modules, "issue_workflow", fake_pkg)
+    monkeypatch.setitem(sys.modules, "issue_workflow.cli", fake_cli)
+    cli.main(["init", "--change-id", change_id])
+    cli.main(
+        ["mark", "--change-id", change_id, "--task", "1.1", "--state", "dispatched",
+         "--delegate-id", "task-7"]
+    )
+    # Нет манифеста issue-workflow → check не вызывается, гейт зелёный.
+    assert cli.main(["verify", "--change-id", change_id, "--task", "1.1"]) == 0
+    assert _state(change_id, "1.1") == "verified"
+
+
+def test_verify_keeps_verified_when_issue_check_fails(workspace, ok_gate,
+                                                      issue_tracking, monkeypatch,
+                                                      capsys):
+    change_id = issue_tracking
+    fake_cli = types.SimpleNamespace(cmd_check=lambda ns: 1)
+    fake_pkg = types.ModuleType("issue_workflow")
+    fake_pkg.cli = fake_cli
+    monkeypatch.setitem(sys.modules, "issue_workflow", fake_pkg)
+    monkeypatch.setitem(sys.modules, "issue_workflow.cli", fake_cli)
+    cli.main(["init", "--change-id", change_id])
+    cli.main(
+        ["mark", "--change-id", change_id, "--task", "1.1", "--state", "dispatched",
+         "--delegate-id", "task-7"]
+    )
+    assert cli.main(["verify", "--change-id", change_id, "--task", "1.1"]) == 0
+    assert _state(change_id, "1.1") == "verified"
+    assert "не отмечены" in capsys.readouterr().err
