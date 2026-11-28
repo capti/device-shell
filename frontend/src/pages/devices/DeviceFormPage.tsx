@@ -12,6 +12,7 @@ import {
   Group,
   Loader,
   NumberInput,
+  Paper,
   Select,
   Stack,
   Text,
@@ -213,96 +214,98 @@ function DeviceForm({ me, device }: { me?: UserBrief; device?: DeviceRead }) {
         </Button>
       </Group>
 
-      <form onSubmit={handleSubmit}>
-        <Stack gap="sm">
-          <TextInput
-            label="Инвентарный номер"
-            description="Оставьте пустым — бэк присвоит следующий QA-PH-NNN"
-            withAsterisk={false}
-            {...form.getInputProps('inventory_no')}
-          />
-          <Group grow align="flex-start">
+      <form onSubmit={handleSubmit} className="device-form">
+        <Paper withBorder p={{ base: 'sm', sm: 'lg' }}>
+          <Stack gap="sm">
             <TextInput
-              label="Производитель"
-              withAsterisk
-              {...form.getInputProps('brand')}
+              label="Инвентарный номер"
+              description="Оставьте пустым — бэк присвоит следующий QA-PH-NNN"
+              withAsterisk={false}
+              {...form.getInputProps('inventory_no')}
             />
-            <TextInput label="Модель" withAsterisk {...form.getInputProps('model')} />
-          </Group>
+            <Group grow align="flex-start" className="device-form-row">
+              <TextInput
+                label="Производитель"
+                withAsterisk
+                {...form.getInputProps('brand')}
+              />
+              <TextInput label="Модель" withAsterisk {...form.getInputProps('model')} />
+            </Group>
 
-          {isAdmin && !isEdit && (
-            <Select
-              label="Владелец"
-              description="За кем будет закреплено устройство"
-              data={ownerOptions}
-              placeholder={ownerOptions.length === 0 ? 'Загрузка…' : 'Текущий пользователь'}
-              searchable
-              clearable
-              {...form.getInputProps('owner_id')}
-            />
-          )}
+            {isAdmin && !isEdit && (
+              <Select
+                label="Владелец"
+                description="За кем будет закреплено устройство"
+                data={ownerOptions}
+                placeholder={ownerOptions.length === 0 ? 'Загрузка…' : 'Текущий пользователь'}
+                searchable
+                clearable
+                {...form.getInputProps('owner_id')}
+              />
+            )}
 
-          <Group grow align="flex-start">
-            <TextInput label="Serial" withAsterisk={false} {...form.getInputProps('serial_no')} />
-            <TextInput label="IMEI" withAsterisk={false} {...form.getInputProps('imei')} />
-          </Group>
-          <Group grow align="flex-start">
-            <TextInput label="ОС" withAsterisk={false} {...form.getInputProps('os')} />
+            <Group grow align="flex-start" className="device-form-row">
+              <TextInput label="Serial" withAsterisk={false} {...form.getInputProps('serial_no')} />
+              <TextInput label="IMEI" withAsterisk={false} {...form.getInputProps('imei')} />
+            </Group>
+            <Group grow align="flex-start" className="device-form-row">
+              <TextInput label="ОС" withAsterisk={false} {...form.getInputProps('os')} />
+              <TextInput
+                label="Версия ОС"
+                withAsterisk={false}
+                {...form.getInputProps('os_version')}
+              />
+            </Group>
+            <Group grow align="flex-start" className="device-form-row">
+              <TextInput label="Память" withAsterisk={false} {...form.getInputProps('storage')} />
+              <TextInput label="Цвет" withAsterisk={false} {...form.getInputProps('color')} />
+            </Group>
+            <Group grow align="flex-start" className="device-form-row">
+              <TextInput
+                label="Тип устройства"
+                description="Смартфон, планшет, другое"
+                withAsterisk={false}
+                {...form.getInputProps('device_type')}
+              />
+              <NumberInput
+                label="Год покупки"
+                min={1980}
+                max={2100}
+                allowDecimal={false}
+                allowNegative={false}
+                withAsterisk={false}
+                value={
+                  form.values.purchase_year === '' ? '' : Number(form.values.purchase_year)
+                }
+                onChange={(value) =>
+                  form.setFieldValue('purchase_year', value === '' ? '' : String(value))
+                }
+                error={form.errors.purchase_year}
+              />
+            </Group>
             <TextInput
-              label="Версия ОС"
+              label="Учётные записи"
+              description="Какие аккаунты настроены (Google, Apple). Пароли не сохраняем"
               withAsterisk={false}
-              {...form.getInputProps('os_version')}
+              {...form.getInputProps('accounts_note')}
             />
-          </Group>
-          <Group grow align="flex-start">
-            <TextInput label="Память" withAsterisk={false} {...form.getInputProps('storage')} />
-            <TextInput label="Цвет" withAsterisk={false} {...form.getInputProps('color')} />
-          </Group>
-          <Group grow align="flex-start">
-            <TextInput
-              label="Тип устройства"
-              description="Смартфон, планшет, другое"
+            <Textarea
+              label="Заметки"
+              minRows={3}
               withAsterisk={false}
-              {...form.getInputProps('device_type')}
+              {...form.getInputProps('notes')}
             />
-            <NumberInput
-              label="Год покупки"
-              min={1980}
-              max={2100}
-              allowDecimal={false}
-              allowNegative={false}
-              withAsterisk={false}
-              value={
-                form.values.purchase_year === '' ? '' : Number(form.values.purchase_year)
-              }
-              onChange={(value) =>
-                form.setFieldValue('purchase_year', value === '' ? '' : String(value))
-              }
-              error={form.errors.purchase_year}
-            />
-          </Group>
-          <TextInput
-            label="Учётные записи"
-            description="Какие аккаунты настроены (Google, Apple). Пароли не сохраняем"
-            withAsterisk={false}
-            {...form.getInputProps('accounts_note')}
-          />
-          <Textarea
-            label="Заметки"
-            minRows={3}
-            withAsterisk={false}
-            {...form.getInputProps('notes')}
-          />
 
-          <Group justify="flex-end" mt="sm">
-            <Text size="sm" c="dimmed">
-              Обязательные поля отмечены звёздочкой
-            </Text>
-            <Button type="submit" loading={submitting} disabled={!requiredFilled}>
-              Сохранить
-            </Button>
-          </Group>
-        </Stack>
+            <Group justify="flex-end" mt="sm">
+              <Text size="sm" c="dimmed">
+                Обязательные поля отмечены звёздочкой
+              </Text>
+              <Button type="submit" loading={submitting} disabled={!requiredFilled}>
+                Сохранить
+              </Button>
+            </Group>
+          </Stack>
+        </Paper>
       </form>
     </Stack>
   )

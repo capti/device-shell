@@ -13,6 +13,7 @@ import {
   Modal,
   PasswordInput,
   Paper,
+  ScrollArea,
   Stack,
   Table,
   Text,
@@ -46,7 +47,7 @@ export function ProfilePage() {
 
   return (
     <Stack gap="md">
-      <Group justify="space-between">
+      <Group justify="space-between" className="profile-header">
         <Title order={3}>Мои устройства</Title>
         <Button variant="default" onClick={() => setPasswordOpened(true)}>
           Сменить пароль
@@ -114,37 +115,44 @@ function DeviceBlock({
         )}
 
         {query.data && query.data.items.length > 0 && (
-          <Table highlightOnHover>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Инв. №</Table.Th>
-                <Table.Th>Модель</Table.Th>
-                <Table.Th>Состояние</Table.Th>
-                <Table.Th>Владелец</Table.Th>
-                <Table.Th>На руках у</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {query.data.items.map((device) => {
-                const state = deviceState(device)
-                return (
-                  <Table.Tr key={device.id}>
-                    <Table.Td>
-                      <Link to={`/devices/${device.id}`}>{device.inventory_no}</Link>
-                    </Table.Td>
-                    <Table.Td>
-                      {device.brand} {device.model}
-                    </Table.Td>
-                    <Table.Td>
-                      <Badge color={state.color}>{state.label}</Badge>
-                    </Table.Td>
-                    <Table.Td>{device.owner.full_name}</Table.Td>
-                    <Table.Td>{device.holder.full_name}</Table.Td>
-                  </Table.Tr>
-                )
-              })}
-            </Table.Tbody>
-          </Table>
+          <ScrollArea
+            type="auto"
+            offsetScrollbars
+            scrollbarSize={8}
+            className="responsive-table-scroll"
+          >
+            <Table miw={620} highlightOnHover>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Инв. №</Table.Th>
+                  <Table.Th>Модель</Table.Th>
+                  <Table.Th>Состояние</Table.Th>
+                  <Table.Th>Владелец</Table.Th>
+                  <Table.Th>На руках у</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {query.data.items.map((device) => {
+                  const state = deviceState(device)
+                  return (
+                    <Table.Tr key={device.id}>
+                      <Table.Td>
+                        <Link to={`/devices/${device.id}`}>{device.inventory_no}</Link>
+                      </Table.Td>
+                      <Table.Td>
+                        {device.brand} {device.model}
+                      </Table.Td>
+                      <Table.Td>
+                        <Badge color={state.color}>{state.label}</Badge>
+                      </Table.Td>
+                      <Table.Td>{device.owner.full_name}</Table.Td>
+                      <Table.Td>{device.holder.full_name}</Table.Td>
+                    </Table.Tr>
+                  )
+                })}
+              </Table.Tbody>
+            </Table>
+          </ScrollArea>
         )}
       </Stack>
     </Paper>

@@ -208,8 +208,12 @@ function DeviceCard({
   }
 
   return (
-    <Stack gap="md">
-      <Group justify="space-between" align="flex-start">
+    <Stack gap="md" className="device-card">
+      <Group
+        justify="space-between"
+        align="flex-start"
+        className="device-card-header"
+      >
         <Group gap="sm">
           <Button
             variant="default"
@@ -219,13 +223,13 @@ function DeviceCard({
           >
             ← К списку
           </Button>
-          <Title order={3}>
+          <Title order={3} className="device-card-title">
             {device.inventory_no} · {device.brand} {device.model}
           </Title>
           <Badge color={state.color}>{state.label}</Badge>
           {device.overdue && !isArchived && <Badge color="red">Просрочен</Badge>}
         </Group>
-        <Group gap="xs">
+        <Group gap="xs" className="device-card-actions">
           {canCheckout && <Button onClick={() => setCheckoutOpen(true)}>Выдать</Button>}
           {canTransfer && (
             <Button variant="default" onClick={() => setTransferOpen(true)}>
@@ -271,7 +275,11 @@ function DeviceCard({
         </Alert>
       )}
 
-      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+      <SimpleGrid
+        cols={{ base: 1, md: 2 }}
+        spacing="md"
+        className="device-card-details"
+      >
         <Stack gap="xs">
           <Title order={5}>Владелец и держатель</Title>
           <Field label="Владелец" value={device.owner.full_name} />

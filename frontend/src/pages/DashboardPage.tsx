@@ -6,6 +6,7 @@ import {
   Center,
   Loader,
   Paper,
+  ScrollArea,
   SimpleGrid,
   Table,
   Text,
@@ -58,7 +59,11 @@ export function DashboardPage() {
   return (
     <StackGap>
       <Title order={3}>Дашборд</Title>
-      <SimpleGrid cols={{ base: 2, sm: 4, md: 7 }} spacing="sm">
+      <SimpleGrid
+        cols={{ base: 2, sm: 4, md: 7 }}
+        spacing="sm"
+        className="dashboard-counters"
+      >
         {COUNTER_LABELS.map(([key, label]) => (
           <Paper key={key} p="sm" radius="md" withBorder>
             <Text c="dimmed" size="sm">
@@ -81,26 +86,33 @@ export function DashboardPage() {
         <Text c="dimmed">Нет просроченных возвратов</Text>
       ) : (
         <Paper withBorder radius="md">
-          <Table>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Инв. №</Table.Th>
-                <Table.Th>Модель</Table.Th>
-                <Table.Th>У кого</Table.Th>
-                <Table.Th>Просрочено</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {data.top_overdue.map((row) => (
-                <Table.Tr key={row.device_id}>
-                  <Table.Td>{row.inventory_no}</Table.Td>
-                  <Table.Td>{row.model}</Table.Td>
-                  <Table.Td>{row.holder.full_name}</Table.Td>
-                  <Table.Td>{formatDays(row.days_overdue)}</Table.Td>
+          <ScrollArea
+            type="auto"
+            offsetScrollbars
+            scrollbarSize={8}
+            className="responsive-table-scroll"
+          >
+            <Table miw={560}>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Инв. №</Table.Th>
+                  <Table.Th>Модель</Table.Th>
+                  <Table.Th>У кого</Table.Th>
+                  <Table.Th>Просрочено</Table.Th>
                 </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
+              </Table.Thead>
+              <Table.Tbody>
+                {data.top_overdue.map((row) => (
+                  <Table.Tr key={row.device_id}>
+                    <Table.Td>{row.inventory_no}</Table.Td>
+                    <Table.Td>{row.model}</Table.Td>
+                    <Table.Td>{row.holder.full_name}</Table.Td>
+                    <Table.Td>{formatDays(row.days_overdue)}</Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </ScrollArea>
         </Paper>
       )}
     </StackGap>
@@ -108,5 +120,5 @@ export function DashboardPage() {
 }
 
 function StackGap({ children }: { children: ReactNode }) {
-  return <div style={{ display: 'grid', gap: 16 }}>{children}</div>
+  return <div className="dashboard-content">{children}</div>
 }

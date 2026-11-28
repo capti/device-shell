@@ -6,6 +6,7 @@ import {
   Button,
   Group,
   Modal,
+  ScrollArea,
   Stack,
   Table,
   Text,
@@ -76,45 +77,52 @@ export function RepairsJournal({
           Ремонтов не было
         </Text>
       ) : (
-        <Table highlightOnHover>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Отправлен</Table.Th>
-              <Table.Th>Возвращён</Table.Th>
-              <Table.Th>Сервис</Table.Th>
-              <Table.Th>Описание</Table.Th>
-              <Table.Th>Стоимость</Table.Th>
-              <Table.Th>Автор</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {repairs.map((repair) => (
-              <Table.Tr key={repair.id}>
-                <Table.Td>{formatDateTime(repair.sent_at)}</Table.Td>
-                <Table.Td>
-                  {repair.returned_at === null ? (
-                    <Badge color="orange" variant="light">
-                      В ремонте
-                    </Badge>
-                  ) : (
-                    formatDate(repair.returned_at)
-                  )}
-                </Table.Td>
-                <Table.Td>{repair.service ?? '—'}</Table.Td>
-                <Table.Td>
-                  {repair.description ?? '—'}
-                  {repair.comment && (
-                    <Text size="xs" c="dimmed">
-                      {repair.comment}
-                    </Text>
-                  )}
-                </Table.Td>
-                <Table.Td>{formatCost(repair.cost)}</Table.Td>
-                <Table.Td>{repair.created_by?.full_name ?? '—'}</Table.Td>
+        <ScrollArea
+          type="auto"
+          offsetScrollbars
+          scrollbarSize={8}
+          className="device-card-repairs-table"
+        >
+          <Table miw={720} highlightOnHover>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Отправлен</Table.Th>
+                <Table.Th>Возвращён</Table.Th>
+                <Table.Th>Сервис</Table.Th>
+                <Table.Th>Описание</Table.Th>
+                <Table.Th>Стоимость</Table.Th>
+                <Table.Th>Автор</Table.Th>
               </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
+            </Table.Thead>
+            <Table.Tbody>
+              {repairs.map((repair) => (
+                <Table.Tr key={repair.id}>
+                  <Table.Td>{formatDateTime(repair.sent_at)}</Table.Td>
+                  <Table.Td>
+                    {repair.returned_at === null ? (
+                      <Badge color="orange" variant="light">
+                        В ремонте
+                      </Badge>
+                    ) : (
+                      formatDate(repair.returned_at)
+                    )}
+                  </Table.Td>
+                  <Table.Td>{repair.service ?? '—'}</Table.Td>
+                  <Table.Td>
+                    {repair.description ?? '—'}
+                    {repair.comment && (
+                      <Text size="xs" c="dimmed">
+                        {repair.comment}
+                      </Text>
+                    )}
+                  </Table.Td>
+                  <Table.Td>{formatCost(repair.cost)}</Table.Td>
+                  <Table.Td>{repair.created_by?.full_name ?? '—'}</Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </ScrollArea>
       )}
 
       {startOpen && (
