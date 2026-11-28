@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -98,8 +99,19 @@ def commands_for(layer: str, root: Path) -> tuple[Command, ...]:
 
 
 def _run(argv: Sequence[str], cwd: Path) -> tuple[int, str]:
+    """Выполнить команду без shell: разрешить exe через PATH, иначе отказ 127.
+
+    На Windows CreateProcess ищет только ``.exe``, поэтому ``openspec`` из
+    npm (``openspec.CMD``) нужно разрешить явно через ``shutil.which``.
+    Отсутствие команды — провал гейта с понятной причиной, а не traceback.
+    """
+    resolved = list(argv)
+    found = shutil.which(resolved[0])
+    if found is None:
+        return 127, f"команда не найдена в PATH: {resolved[0]}"
+    resolved[0] = found
     proc = subprocess.run(
-        list(argv),
+        resolved,
         cwd=str(cwd),
         capture_output=True,
         text=True,

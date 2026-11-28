@@ -79,7 +79,7 @@ def test_run_gate_receives_argv_as_list_and_path_cwd():
     assert isinstance(seen["cwd"], Path)
 
 
-def test_default_runner_invokes_subprocess_without_shell(monkeypatch):
+def test_default_runner_resolves_command_and_skips_shell(monkeypatch):
     captured = {}
 
     class FakeProc:
@@ -92,10 +92,20 @@ def test_default_runner_invokes_subprocess_without_shell(monkeypatch):
         captured["kwargs"] = kwargs
         return FakeProc()
 
+    monkeypatch.setattr(gates.shutil, "which", lambda name: r"C:\tools\uv.exe")
     monkeypatch.setattr(gates.subprocess, "run", fake_run)
     code, output = gates._run(("uv", "run", "pytest"), Path("/repo/backend"))
     assert code == 0
     assert output == "ok"
+    assert captured["argv"][0] == r"C:\tools\uv.exe"
     assert isinstance(captured["argv"], list)
     assert captured["kwargs"]["cwd"] == str(Path("/repo/backend"))
     assert "shell" not in captured["kwargs"]
+
+
+def test_default_runner_reports_missing_command_without_traceback(monkeypatch):
+    monkeypatch.setattr(gates.shutil, "which", lambda name: None)
+    code, output = gates._run(("нет-такой-команды",), Path("/repo"))
+    assert code == 127
+    assert "не найдена в PATH" in output
+    assert "нет-такой-команды" in output
