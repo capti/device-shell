@@ -27,6 +27,10 @@
 - [x] 5.2 Протокол прогнан в dry-run на этом change: `init` (12 задач, слои определены), `status`, цепочка `dispatched → running → verify → failed → pending`; гейт упал на `openspec validate --all --strict` из-за чужого незавершённого change и отработал без traceback
 - [x] 5.3 `openspec validate <id> --strict` проходит (`--all` падает только на чужом in-flight change `2026-11-25-soften-notification-highlight`), git status без новых незапланированных файлов (манифест — в git-игнорируемом `.tmp/orch/`)
 
+## 6. Живой прогон
+
+- [x] 6.1 Исправлен путь обёртки в `SKILL.md`: строка 123 ссылается на несуществующий `scripts/orchestration/orchestration.ps1` (настоящий путь — `scripts/orchestration.ps1`)
+
 ## Workflow follow-up
 
 - Архивировать change после выполнения остальных групп и проверки требований спеки.
