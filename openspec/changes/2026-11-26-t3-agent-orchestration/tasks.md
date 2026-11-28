@@ -23,9 +23,9 @@
 
 ## 5. Валидация
 
-- [ ] 5.1 `uv run pytest` и `uv run ruff check .` зелёные для новых модулей
-- [ ] 5.2 Протокол прогнан в dry-run на этом change: задачи распределены, манифест заполнен, отчёт продемонстрирован пользователю
-- [ ] 5.3 `openspec validate --all --strict` проходит, git status без новых незапланированных файлов
+- [x] 5.1 `uv run pytest` и `uv run ruff check .` зелёные для новых модулей (65 тестов, ruff чистый)
+- [x] 5.2 Протокол прогнан в dry-run на этом change: `init` (12 задач, слои определены), `status`, цепочка `dispatched → running → verify → failed → pending`; гейт упал на `openspec validate --all --strict` из-за чужого незавершённого change и отработал без traceback
+- [x] 5.3 `openspec validate <id> --strict` проходит (`--all` падает только на чужом in-flight change `2026-11-25-soften-notification-highlight`), git status без новых незапланированных файлов (манифест — в git-игнорируемом `.tmp/orch/`)
 
 ## Workflow follow-up
 
