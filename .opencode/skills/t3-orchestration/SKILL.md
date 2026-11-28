@@ -120,7 +120,7 @@ git status --short                         # незакоммиченная чу
 
 ## Команды
 
-Обёртка `scripts/orchestration/orchestration.ps1` подставляет `PYTHONPATH`:
+Обёртка `scripts/orchestration.ps1` подставляет `PYTHONPATH`:
 
 ```powershell
 $oc = '.\.opencode\skills\t3-orchestration\scripts\orchestration.ps1'
