@@ -1,6 +1,7 @@
 """PR связывает issue через Closes #N и закрывает его только при мерже."""
 
 import pytest
+
 from issue_workflow import cli, core, github
 
 

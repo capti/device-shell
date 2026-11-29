@@ -7,6 +7,7 @@ stdin или как элементы списка аргументов и ник
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -70,11 +71,24 @@ def run(
 ) -> str:
     """Выполнить команду списком аргументов, вернуть stdout или GitHubError."""
     argv = list(args)
+    # Windows: CreateProcess ищет только .exe, поэтому шим npm-CLI
+    # (openspec.CMD) разрешаем явно — так же, как в гейте orchestration
+    # (gates.py). Отсутствующая команда — непройденная проверка, а не
+    # неперехваченный FileNotFoundError.
+    found = shutil.which(argv[0])
+    if found is None:
+        raise GitHubError(f"команда не найдена в PATH: {argv[0]}")
+    argv[0] = found
     result = subprocess.run(
         argv,
         cwd=cwd,
         input=input_text,
         text=True,
+        # Дочерний может печатать в системной кодировке (cp1251 на русской
+        # Windows): битые байты не должны ронять гейт — результат определяется
+        # кодом возврата, как в gates._run.
+        encoding="utf-8",
+        errors="replace",
         capture_output=True,
         check=False,
     )

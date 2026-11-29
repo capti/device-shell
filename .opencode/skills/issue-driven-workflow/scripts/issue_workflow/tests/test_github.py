@@ -1,4 +1,14 @@
+import sys
+
+import pytest
+
 from issue_workflow import github
+
+
+@pytest.fixture(autouse=True)
+def _identity_which(monkeypatch):
+    """В тестах резолюция PATH не участвует; её поведение покрыто ниже."""
+    monkeypatch.setattr(github.shutil, "which", lambda name: name)
 
 
 class Result:
@@ -35,6 +45,48 @@ def test_run_raises_github_error_on_failure(monkeypatch):
         assert "permission denied" in str(exc)
     else:
         raise AssertionError("ожидался GitHubError")
+
+
+def test_run_resolves_cmd_shim_through_path(monkeypatch):
+    captured = {}
+
+    def fake_run(argv, **kwargs):
+        captured["argv"] = argv
+        captured["kwargs"] = kwargs
+        return Result()
+
+    monkeypatch.setattr(github.shutil, "which", lambda name: "C:/npm/openspec.CMD")
+    monkeypatch.setattr(github.subprocess, "run", fake_run)
+
+    assert github.run(["openspec", "validate", "--all"]) == "ok"
+
+    assert captured["argv"][0] == "C:/npm/openspec.CMD"
+    assert captured["kwargs"]["encoding"] == "utf-8"
+    assert captured["kwargs"]["errors"] == "replace"
+
+
+def test_run_missing_command_is_github_error(monkeypatch):
+    monkeypatch.setattr(github.shutil, "which", lambda name: None)
+
+    try:
+        github.run(["openspec", "validate"])
+    except github.GitHubError as exc:
+        assert "не найдена в PATH" in str(exc)
+    else:
+        raise AssertionError("ожидался GitHubError")
+
+
+def test_run_reads_child_output_in_system_encoding():
+    argv = [
+        sys.executable,
+        "-c",
+        "import sys; sys.stdout.buffer.write(b'\\xce\\xd2 ok')",
+    ]
+
+    out = github.run(argv)
+
+    assert "ok" in out
+    assert "\ufffd" in out
 
 
 def test_graphql_unwraps_data_envelope(monkeypatch):
