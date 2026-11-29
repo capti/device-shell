@@ -1,4 +1,5 @@
 # QA Test Staff
+[![Backend](https://github.com/capti/device-shell/actions/workflows/backend.yml/badge.svg?branch=main)](https://github.com/capti/device-shell/actions/workflows/backend.yml)[![Frontend](https://github.com/capti/device-shell/actions/workflows/frontend.yml/badge.svg?branch=main)](https://github.com/capti/device-shell/actions/workflows/frontend.yml)[![OpenSpec](https://github.com/capti/device-shell/actions/workflows/openspec.yml/badge.svg?branch=main)](https://github.com/capti/device-shell/actions/workflows/openspec.yml)
 
 Сайт для учёта тестовых смартфонов: за кем закреплён
 телефон (владелец), у кого он сейчас на руках (держатель), история выдач,
