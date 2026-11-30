@@ -44,6 +44,7 @@ Workflow, поэтому push в `main` ничем не проверяется �
   `.github/workflows/openspec.yml`, `check.ps1`.
 - Изменяется: `README.md` (бейдж в начале файла).
 - Зависимости CI: `actions/checkout`, `actions/setup-python`,
-  `astral-sh/setup-uv`, `actions/setup-node`, npm-пакет `openspec@1.16.0`
-  (версия совпадает с локально используемой).
+  `astral-sh/setup-uv`, `actions/setup-node`, npm-пакет
+  `@fission-ai/openspec@1.16.0` (версия совпадает с локально используемой;
+  у пакета `openspec` в npm та же версия отсутствует — это заглушка).
 - Runtime-код и API не затрагиваются; поведение сайта не меняется.
