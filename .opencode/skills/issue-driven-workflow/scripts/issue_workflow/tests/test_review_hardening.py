@@ -1,6 +1,7 @@
 """Регрессионные тесты по результатам ревью: гейт и граница записи."""
 
 import pytest
+
 from issue_workflow import cli, core, github
 
 
